@@ -1,0 +1,2 @@
+# Kun til Bilrådgiverens AI-del (valgfri). Resten kører på Pythons standardbibliotek.
+anthropic>=2.18,<3

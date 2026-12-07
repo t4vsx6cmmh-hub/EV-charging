@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<title>Bilrådgiver – vurdér brugtbilen, før du køber</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f3f2ee; --card:#fff; --raise:#f5f4f1;
+  --ink:#121317; --ink-2:#3f434c; --muted:#6b707b; --faint:#9a9ea7;
+  --line:rgba(17,19,23,.08); --line-2:rgba(17,19,23,.14);
+  --accent:#2a78d6; --accent-soft:rgba(42,120,214,.12);
+  --good:#0a7d0a; --good-soft:rgba(10,125,10,.10);
+  --warn:#b26a00; --warn-soft:rgba(178,106,0,.12);
+  --crit:#c53030; --crit-soft:rgba(197,48,48,.11);
+  --c1:#2a78d6; --c2:#d97a14; --c3:#1baf7a; --c4:#8a63d2; --c5:#9a9ea7;
+  --shadow:0 1px 2px rgba(17,19,23,.04),0 12px 32px -12px rgba(17,19,23,.12);
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#0b0c0f; --card:#14161b; --raise:#1c1f26;
+  --ink:#eef0f4; --ink-2:#c5c9d2; --muted:#8b92a0; --faint:#5d6370;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+  --accent:#3987e5; --accent-soft:rgba(57,135,229,.18);
+  --good:#3fbf5a; --good-soft:rgba(63,191,90,.13);
+  --warn:#fab219; --warn-soft:rgba(250,178,25,.13);
+  --crit:#e66767; --crit-soft:rgba(230,103,103,.14);
+  --c1:#3987e5; --c2:#c47d1c; --c3:#199e70; --c4:#9d7ce0; --c5:#5d6370;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 20px 40px -20px rgba(0,0,0,.6);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted)}
+h2{font-size:15px;margin:0 0 12px;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2)}
+label.check{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line-2);border-radius:10px;padding:9px 10px;width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.hint{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--accent);color:#fff}
+button.ghost{background:var(--accent-soft);color:var(--accent)}
+button:disabled{opacity:.55;cursor:progress}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:14px;background:var(--warn-soft);color:var(--ink);font-size:14px}
+.banner b{color:var(--warn)}
+.err{color:var(--crit);font-size:14px}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:12px}
+#resultat{display:none}
+.dom{display:flex;gap:18px;align-items:center}
+.ring{flex:none;width:92px;height:92px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;letter-spacing:-.02em}
+.dom h3{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}
+.dom p{margin:0;color:var(--ink-2)}
+.groen{--tone:var(--good)} .gul{--tone:var(--warn)} .roed{--tone:var(--crit)}
+.dom h3{color:var(--tone)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.cols{grid-template-columns:1fr}.dom{flex-direction:column;align-items:flex-start}}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px}
+.pbar{position:relative;height:44px;margin:18px 4px 6px}
+.pbar .track{position:absolute;top:18px;left:0;right:0;height:8px;border-radius:4px;background:var(--raise)}
+.pbar .band{position:absolute;top:18px;height:8px;border-radius:4px;background:var(--good-soft);border:1px solid var(--good)}
+.pbar .mark{position:absolute;top:8px;width:2px;height:28px;background:var(--ink);transform:translateX(-1px)}
+.pbar .mark span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--ink-2)}
+.pbar .mark.ask{background:var(--accent);height:28px}
+.pbar .mark.ask span{top:30px;color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);font-weight:500}
+.flag{display:flex;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:8px;background:var(--raise)}
+.flag .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.flag b{display:block}
+.flag p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
+.kritisk{background:var(--crit-soft)} .kritisk .ic{background:var(--crit)}
+.advarsel{background:var(--warn-soft)} .advarsel .ic{background:var(--warn)}
+.info .ic{background:var(--faint)}
+.plus{background:var(--good-soft)} .plus .ic{background:var(--good)}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.tre div{background:var(--raise);border-radius:12px;padding:10px}
+.tre b{display:block;font-size:18px}
+ul.tjek{list-style:none;padding:0;margin:0}
+ul.tjek li{padding:6px 0;border-bottom:1px solid var(--line)}
+ul.tjek label{flex-direction:row;align-items:flex-start;gap:10px;font-size:14px;color:var(--ink)}
+#ai-tekst{white-space:normal}
+#ai-tekst p{margin:0 0 10px}
+#ai-tekst ul{margin:0 0 10px;padding-left:20px}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:8px;vertical-align:2px}
+footer{color:var(--faint);font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Bilrådgiver</h1>
+  <p>Din uafhængige rådgiver, før du køber brugt bil</p>
+</header>
+
+<div id="demo-banner" class="banner" hidden>
+  <b>Demo:</b> Prismodellen er trænet på simulerede annoncer, så priserne er kun vejledende.
+  Start appen med <code>--data annoncer.csv</code> for at bruge rigtige markedsdata.
+</div>
+
+<section class="card">
+  <details id="annonce-boks">
+    <summary>Indsæt annoncen, så udfylder AI felterne <span class="chip">valgfrit</span></summary>
+    <textarea id="annoncetekst" placeholder="Kopiér teksten fra annoncen (Bilbasen, DBA, forhandlerens side …) og indsæt den her"></textarea>
+    <div class="row">
+      <button type="button" class="ghost" id="udfyld">Udfyld fra annoncen</button>
+      <span id="annonce-status" class="hint"></span>
+    </div>
+  </details>
+</section>
+
+<form id="form" class="card" novalidate>
+  <h2>Bilen</h2>
+  <div class="grid">
+    <label style="grid-column:span 2">Model
+      <select id="model" name="model" required></select>
+    </label>
+    <label>Årgang<input name="aargang" type="number" inputmode="numeric" min="1990" required placeholder="2020"></label>
+    <label>Kilometer<input name="km" type="text" inputmode="numeric" required placeholder="85.000"></label>
+    <label>Pris (kr.)<input name="pris" type="text" inputmode="numeric" required placeholder="189.000"></label>
+    <label>Antal ejere<input name="ejere" type="number" inputmode="numeric" min="1" value="1"></label>
+    <label>Servicebog
+      <select name="servicebog"><option value="fuld">Fuld</option><option value="delvis">Delvis</option><option value="ingen">Ingen</option></select>
+    </label>
+    <label>Sælger
+      <select name="saelger"><option value="forhandler">Forhandler</option><option value="privat">Privat</option></select>
+    </label>
+    <label id="soh-felt" hidden>Batteri-SoH (%)<input name="batteri_soh" type="number" min="30" max="100" step="0.1" placeholder="fx 92"></label>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <label style="grid-column:1/-1">Km ved tidligere syn <span class="hint">fra motorregister.skat.dk, ældste først, adskilt af komma</span>
+      <input name="synsaflaesninger" type="text" inputmode="numeric" placeholder="fx 21.000, 52.000">
+    </label>
+    <label class="check"><input type="checkbox" name="skade"> Har været skadet</label>
+    <label class="check"><input type="checkbox" name="importeret"> Brugtimporteret</label>
+  </div>
+  <h2 style="margin-top:18px">Din kørsel</h2>
+  <div class="grid">
+    <label>Km om året<input name="km_aar_fremover" type="text" inputmode="numeric" value="15.000"></label>
+    <label>Forventet ejertid (år)<input name="ejertid_aar" type="number" min="1" max="10" value="3"></label>
+  </div>
+  <div class="row">
+    <button type="submit" id="vurder">Vurdér bilen</button>
+    <span id="form-fejl" class="err" role="alert"></span>
+  </div>
+</form>
+
+<section id="resultat" aria-live="polite">
+  <div class="card dom" id="dom-kort">
+    <div class="ring"><svg viewBox="0 0 92 92" width="92" height="92"><circle cx="46" cy="46" r="40" fill="none" stroke="var(--raise)" stroke-width="9"/><circle id="ring-v" cx="46" cy="46" r="40" fill="none" stroke="var(--tone)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999"/></svg><b id="score"></b></div>
+    <div><h3 id="dom"></h3><p id="resume"></p></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Pris</h2>
+      <div class="big" id="estimat"></div>
+      <div class="sub" id="estimat-sub"></div>
+      <div class="pbar" id="pbar"></div>
+      <p id="percentil" style="margin:22px 0 6px"></p>
+      <details><summary class="sub">Sammenlignelige biler og modellens præcision</summary>
+        <table id="sml"></table>
+        <p class="sub" id="model-info"></p>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Hvad bilen koster dig</h2>
+      <div class="big" id="tco-mdr"></div>
+      <div class="sub" id="tco-sub"></div>
+      <div class="stack" id="tco-stack"></div>
+      <table id="tco-tabel"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Det skal du være opmærksom på</h2>
+    <div id="flag"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Forhandling</h2>
+      <div class="tre">
+        <div><span class="sub">Start med at byde</span><b id="f-aab"></b></div>
+        <div><span class="sub">Sigt efter</span><b id="f-maal"></b></div>
+        <div><span class="sub">Gå fra handlen over</span><b id="f-graense"></b></div>
+      </div>
+      <ul id="f-arg" class="sub" style="margin:0;padding-left:18px"></ul>
+    </div>
+    <div class="card">
+      <h2>Tjekliste til fremvisningen</h2>
+      <ul class="tjek" id="tjek"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Rådgiverens vurdering <span class="chip" id="ai-kilde"></span></h2>
+    <div id="ai-tekst" class="sub">Henter …</div>
+    <form id="spoerg" class="row">
+      <input id="spoergsmaal" type="text" placeholder="Spørg om bilen, fx »Er den god til en familie med to børn?«" style="flex:1;min-width:220px">
+      <button type="submit" class="ghost">Spørg</button>
+    </form>
+  </div>
+</section>
+
+<footer>
+  Bilrådgiver giver vejledning ud fra statistik og kendte forhold for modellen. Den erstatter ikke en fysisk test af bilen.
+  Ejerafgift, forsikring og service er skøn.
+</footer>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const nf = new Intl.NumberFormat("da-DK", {maximumFractionDigits: 0});
+const kr = v => nf.format(v) + " kr.";
+const tal = v => { const s = String(v ?? "").replace(/[.\s]/g, "").replace(",", "."); return s === "" ? null : Number(s); };
+const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let katalog = [], sidsteBil = null, annoncetekst = "";
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.fejl || ("HTTP " + r.status));
+  return data;
+}
+
+async function init() {
+  const k = await api("/api/katalog");
+  katalog = k.modeller;
+  $("#demo-banner").hidden = k.prismodel.datakilde !== "demo";
+  const sel = $("#model");
+  sel.append(el("option", {value: "", textContent: "Vælg model …"}));
+  const grupper = {benzin: "Benzin", diesel: "Diesel", hybrid: "Hybrid", plugin: "Plugin-hybrid", el: "El"};
+  for (const [d, navn] of Object.entries(grupper)) {
+    const g = el("optgroup", {label: navn});
+    katalog.filter(m => m.drivmiddel === d).sort((a, b) => (a.maerke + a.model).localeCompare(b.maerke + b.model, "da"))
+      .forEach(m => g.append(el("option", {value: m.noegle, textContent: `${m.maerke} ${m.model}`})));
+    sel.append(g);
+  }
+  sel.addEventListener("change", visSoh);
+}
+
+function visSoh() {
+  const m = katalog.find(m => m.noegle === $("#model").value);
+  $("#soh-felt").hidden = !m || !["el", "plugin"].includes(m.drivmiddel);
+}
+
+function laesForm() {
+  const f = $("#form");
+  const v = n => f.elements[n].value;
+  return {
+    model: v("model"), aargang: tal(v("aargang")), km: tal(v("km")), pris: tal(v("pris")),
+    ejere: tal(v("ejere")), servicebog: v("servicebog"), saelger: v("saelger"),
+    batteri_soh: $("#soh-felt").hidden ? null : tal(v("batteri_soh")),
+    synsaflaesninger: v("synsaflaesninger").split(/[,;]/).map(tal).filter(x => x),
+    skade: f.elements.skade.checked, importeret: f.elements.importeret.checked,
+    km_aar_fremover: tal(v("km_aar_fremover")), ejertid_aar: tal(v("ejertid_aar")),
+  };
+}
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#form-fejl").textContent = "";
+  const bil = laesForm();
+  if (!bil.model) return ($("#form-fejl").textContent = "Vælg en model");
+  if (!bil.aargang || !bil.km && bil.km !== 0 || !bil.pris) return ($("#form-fejl").textContent = "Udfyld årgang, kilometer og pris");
+  const knap = $("#vurder"); knap.disabled = true; knap.textContent = "Vurderer …";
+  try {
+    const a = await api("/api/vurder", bil);
+    sidsteBil = bil;
+    vis(a);
+    hentRaad();
+  } catch (err) {
+    $("#form-fejl").textContent = err.message;
+  } finally { knap.disabled = false; knap.textContent = "Vurdér bilen"; }
+});
+
+function vis(a) {
+  $("#resultat").style.display = "block";
+  const dk = $("#dom-kort"); dk.classList.remove("groen", "gul", "roed"); dk.classList.add(a.farve);
+  $("#dom").textContent = a.dom;
+  $("#score").textContent = a.score;
+  $("#ring-v").setAttribute("stroke-dasharray", `${(a.score / 100) * 251.3} 999`);
+  $("#resume").textContent = a.resume.replace(/^[^(]*\(score \d+\/100\)\.\s*/, "");
+
+  // Pris
+  const p = a.pris, ask = a.bil.pris;
+  $("#estimat").textContent = kr(p.pris);
+  $("#estimat-sub").textContent = `Forventet handelspris · 80 % af tilsvarende biler: ${kr(p.lav)} – ${kr(p.hoej)}`;
+  const lo = Math.min(p.lav, ask) * 0.92, hi = Math.max(p.hoej, ask) * 1.08, x = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
+  const pb = $("#pbar"); pb.replaceChildren(
+    el("div", {className: "track"}),
+    Object.assign(el("div", {className: "band"}), {style: `left:${x(p.lav)};width:calc(${x(p.hoej)} - ${x(p.lav)})`}),
+    Object.assign(el("div", {className: "mark"}, [el("span", {textContent: "Forventet"})]), {style: `left:${x(p.pris)}`}),
+    Object.assign(el("div", {className: "mark ask"}, [el("span", {textContent: "Sælgers pris " + nf.format(ask)})]), {style: `left:${x(ask)}`}),
+  );
+  const afv = p.afvigelse_pct;
+  const andel = p.percentil >= 99 ? "Næsten alle tilsvarende biler er billigere."
+    : p.percentil <= 1 ? "Næsten ingen tilsvarende biler er billigere."
+    : `Cirka ${p.percentil} % af tilsvarende biler er billigere.`;
+  $("#percentil").textContent = (Math.abs(afv) < 2 ? "Prisen er på niveau med markedet. "
+    : `Prisen er ${Math.abs(afv).toFixed(0)} % ${afv > 0 ? "over" : "under"} markedet. `) + andel;
+  const sml = $("#sml"); sml.replaceChildren(el("tr", {}, [el("th", {textContent: "Alder"}), el("th", {className: "n", textContent: "Km"}), el("th", {className: "n", textContent: "Pris"})]));
+  p.sammenlignelige.forEach(s => sml.append(el("tr", {}, [
+    el("td", {textContent: s.alder.toString().replace(".", ",") + " år"}), el("td", {className: "n", textContent: nf.format(s.km)}), el("td", {className: "n", textContent: kr(s.pris)})])));
+  const pm = a.prismodel;
+  $("#model-info").textContent = `Prismodellen er trænet på ${nf.format(pm.annoncer)} annoncer (${p.datagrundlag_model} af denne model, datakilde: ${pm.datakilde}). `
+    + `På et testsæt, den ikke har set, rammer den typisk inden for ${String(pm.median_fejl_pct).replace(".", ",")} % (median), `
+    + `og ${String(pm.interval_daekning_pct).replace(".", ",")} % af bilerne lå i prisintervallet.`;
+
+  // Totaløkonomi
+  const t = a.totaloekonomi;
+  $("#tco-mdr").textContent = kr(t.pr_maaned) + " / md.";
+  $("#tco-sub").textContent = `Over ${t.aar} år og ${nf.format(t.km_aar)} km om året · ${t.kr_pr_km.toFixed(2).replace(".", ",")} kr./km · restværdi ca. ${kr(t.restvaerdi)}`;
+  const navne = {vaerditab: "Værditab", energi: "Brændstof/strøm", forsikring: "Forsikring (skøn)", service_reparation: "Service og reparation (skøn)", ejerafgift: "Ejerafgift (skøn)"};
+  const farver = ["--c1", "--c2", "--c3", "--c4", "--c5"];
+  const stack = $("#tco-stack"); stack.replaceChildren();
+  const tab = $("#tco-tabel"); tab.replaceChildren(el("tr", {}, [el("th", {textContent: "Pr. år"}), el("th", {className: "n", textContent: "kr."})]));
+  Object.entries(t.pr_aar).forEach(([k, v], i) => {
+    stack.append(Object.assign(el("div"), {style: `width:${(v / t.total_pr_aar * 100).toFixed(1)}%;background:var(${farver[i]})`, title: navne[k]}));
+    tab.append(el("tr", {}, [el("td", {}, [Object.assign(el("span", {className: "dot"}), {style: `background:var(${farver[i]})`}), navne[k]]), el("td", {className: "n", textContent: nf.format(v)})]));
+  });
+  tab.append(el("tr", {}, [el("td", {}, [el("b", {textContent: "I alt"})]), el("td", {className: "n"}, [el("b", {textContent: nf.format(t.total_pr_aar)})])]));
+
+  // Flag
+  const ikon = {kritisk: "!", advarsel: "!", info: "i", plus: "✓"};
+  const orden = {kritisk: 0, advarsel: 1, plus: 2, info: 3};
+  $("#flag").replaceChildren(...[...a.flag].sort((x, y) => orden[x.niveau] - orden[y.niveau]).map(f =>
+    el("div", {className: "flag " + f.niveau}, [el("span", {className: "ic", textContent: ikon[f.niveau]}), el("div", {}, [el("b", {textContent: f.titel}), el("p", {textContent: f.tekst})])])));
+
+  // Forhandling
+  const f = a.forhandling, kanForhandle = ask > f.maalpris;
+  $("#f-aab").textContent = kanForhandle ? kr(f.aabningsbud) : "–";
+  $("#f-maal").textContent = kanForhandle ? kr(f.maalpris) : kr(ask);
+  $("#f-graense").textContent = kr(f.smertegraense);
+  $("#f-arg").replaceChildren(...(kanForhandle ? f.argumenter : ["Prisen er allerede god – forhandl evt. om nye dæk, service eller garanti i stedet."]).map(s => el("li", {textContent: s})));
+  $("#tjek").replaceChildren(...a.tjekliste.map(s => el("li", {}, [el("label", {}, [el("input", {type: "checkbox"}), el("span", {textContent: s})])])));
+
+  $("#resultat").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function visTekst(tekst) {
+  // Simpel og sikker visning: afsnit og "- "-punkter, ingen HTML fra modellen
+  const boks = $("#ai-tekst"); boks.replaceChildren(); boks.className = "";
+  let liste = null;
+  for (const linje of tekst.replace(/\*\*/g, "").split("\n")) {
+    const l = linje.trim();
+    if (!l) { liste = null; continue; }
+    if (/^[-•]\s/.test(l)) {
+      if (!liste) boks.append(liste = el("ul"));
+      liste.append(el("li", {textContent: l.slice(2)}));
+    } else { liste = null; boks.append(el("p", {textContent: l.replace(/^#+\s*/, "")})); }
+  }
+}
+
+async function hentRaad(spoergsmaal) {
+  $("#ai-tekst").className = "sub"; $("#ai-tekst").textContent = spoergsmaal ? "Tænker over dit spørgsmål …" : "Rådgiveren skriver …";
+  try {
+    const r = await api("/api/raad", {bil: sidsteBil, spoergsmaal, annoncetekst});
+    $("#ai-kilde").textContent = r.kilde === "ai" ? "AI" : "regler";
+    visTekst(r.tekst + (r.besked ? `\n\n(Kun regelbaseret tekst – ${r.besked})` : ""));
+  } catch (err) { $("#ai-tekst").textContent = "Kunne ikke hente rådgivning: " + err.message; }
+}
+
+$("#spoerg").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $("#spoergsmaal").value.trim();
+  if (q && sidsteBil) hentRaad(q);
+});
+
+$("#udfyld").addEventListener("click", async () => {
+  const tekst = $("#annoncetekst").value.trim();
+  const st = $("#annonce-status");
+  if (tekst.length < 20) return (st.textContent = "Indsæt annoncens tekst først");
+  $("#udfyld").disabled = true; st.textContent = "Læser annoncen …";
+  try {
+    const {felter: a} = await api("/api/annonce", {tekst});
+    annoncetekst = tekst;
+    const f = $("#form").elements;
+    if (a.model && a.model !== "ukendt") { f.model.value = a.model; visSoh(); }
+    if (a.aargang) f.aargang.value = a.aargang;
+    if (a.km != null) f.km.value = nf.format(a.km);
+    if (a.pris) f.pris.value = nf.format(a.pris);
+    if (a.ejere) f.ejere.value = a.ejere;
+    if (a.saelger !== "ukendt") f.saelger.value = a.saelger;
+    if (a.servicebog !== "ukendt") f.servicebog.value = a.servicebog;
+    if (a.batteri_soh) f.batteri_soh.value = a.batteri_soh;
+    f.skade.checked = a.skade; f.importeret.checked = a.importeret;
+    st.textContent = (a.model === "ukendt" ? "Modellen findes ikke i kataloget endnu. Vælg den nærmeste. " : "Felterne er udfyldt – tjek dem. ")
+      + (a.bemaerkninger.length ? "Bemærk: " + a.bemaerkninger.join("; ") : "");
+  } catch (err) { st.textContent = err.message; }
+  finally { $("#udfyld").disabled = false; }
+});
+
+init().catch(err => { $("#form-fejl").textContent = "Kunne ikke starte: " + err.message; });
+</script>
+</body>
+</html>

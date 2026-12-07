@@ -229,6 +229,41 @@ Config og database ligger i `data/`. Brug `docker compose run --rm elopladning p
 - **Til familie og venner:** hver husstand kører sin egen kopi med egen Wall Connector og eget Eloverblik-token. Ingen data forlader jeres hjemmenetværk ud over kaldene til Energinet (og Tesla/ntfy, hvis de er slået til).
 - **Sikkerhed:** dashboardet har intet login – alle på hjemmenetværket kan se det og skifte opladningstilstand. Gør det ikke tilgængeligt fra internettet (ingen port-forwarding); brug fx VPN til hjemmet. Med `"listen_host": "127.0.0.1"` kan det kun åbnes fra computeren selv.
 
+## Bilrådgiver – vurdér en brugt bil, før du køber
+
+`bilraadgiver/` er en selvstændig app i samme repository: en uafhængig købsrådgiver, der fortæller, om en brugt bil er et fornuftigt køb. Business casen står i [docs/bilraadgiver-business-case.md](docs/bilraadgiver-business-case.md).
+
+```bash
+python3 -m bilraadgiver                     # åbn http://localhost:8090
+python3 -m bilraadgiver --vurder tesla-model-3 2021 85000 189000   # i terminalen
+```
+
+Du udfylder model, årgang, km og pris (og gerne km ved tidligere syn fra motorregister.skat.dk). Appen svarer med:
+
+- **en dom og en score** (fx "Godt køb", "God bil, men for dyr – forhandl", "Stop – få afklaret først")
+- **forventet handelspris** med 80 %-interval fra en statistisk prismodel, og hvor sælgers pris ligger i forhold til tilsvarende biler
+- **røde flag**: tilbageskruet kilometertæller (km mod synsrapporter), mistænkeligt lav pris, mangelfuld servicehistorik, batterisundhed på elbiler og kendte svagheder ved modellen
+- **totaløkonomi** pr. måned og pr. km i den tid, du regner med at eje bilen
+- **forhandlingsoplæg** (åbningsbud, målpris og smertegrænse) og en **tjekliste** til fremvisningen
+
+**Prismodellen** er en ridge-regression på log-prisen med empirisk Bayes-korrektion pr. model. Dens præcision måles på et testsæt, den ikke er trænet på, og vises i appen. Uden data trænes den på **simulerede demo-annoncer**. Så er priserne kun vejledende, og appen siger det tydeligt. Med rigtige data:
+
+```bash
+python3 -m bilraadgiver --data annoncer.csv   # kolonner: model,aargang,km,pris[,ejere]
+```
+
+`model` er en nøgle fra `bilraadgiver/katalog.py` (fx `vw-golf`, `tesla-model-3`).
+
+**AI-rådgiveren (valgfri)** bruger Claude til at forklare vurderingen i et klart sprog, svare på spørgsmål om bilen og udfylde felterne ud fra en indsat annoncetekst. Tallene kommer altid fra prismodellen. Claude forklarer dem kun.
+
+```bash
+pip install -r requirements-bilraadgiver.txt
+export ANTHROPIC_API_KEY=...                  # eller: ant auth login
+python3 -m bilraadgiver
+```
+
+Uden nøgle virker alt andet, og rådgiverteksten bliver regelbaseret. `BILRAADGIVER_AI=0` slår AI fra, og `BILRAADGIVER_AI_MODEL` vælger en anden Claude-model.
+
 ## Test
 
 ```bash
