@@ -105,8 +105,10 @@ def _oversaet(e, anthropic):
     return f"Fejl fra Claude: {e}"
 
 
-def _kald(k, **kwargs):
-    """Ét kald til Claude med server-side fallback ved afvisning; returnerer teksten."""
+def _kald(k, meta=None, **kwargs):
+    """Ét kald til Claude med server-side fallback ved afvisning; returnerer teksten.
+    Hvis `meta` er en dict, udfyldes den med model, stop_reason og tokenforbrug
+    (bruges af evalueringen)."""
     anthropic = _sdk()
     fejltyper = (anthropic.APIError,) if anthropic else ()
     try:
@@ -119,6 +121,15 @@ def _kald(k, **kwargs):
         )
     except fejltyper as e:
         raise AIUtilgaengelig(_oversaet(e, anthropic)) from None
+    if meta is not None:
+        brug = getattr(svar, "usage", None)
+        meta.update({
+            "model": getattr(svar, "model", None),
+            "stop_reason": svar.stop_reason,
+            "usage": {f: getattr(brug, f, 0) or 0 for f in (
+                "input_tokens", "output_tokens", "cache_read_input_tokens",
+                "cache_creation_input_tokens")} if brug else {},
+        })
     if svar.stop_reason == "refusal":
         raise AIUtilgaengelig("Claude ville ikke besvare denne forespørgsel")
     if svar.stop_reason == "max_tokens":
@@ -126,7 +137,7 @@ def _kald(k, **kwargs):
     return "".join(b.text for b in svar.content if b.type == "text").strip()
 
 
-def raad(analyse, spoergsmaal=None, annoncetekst=None, k=None):
+def raad(analyse, spoergsmaal=None, annoncetekst=None, k=None, meta=None):
     """Skriv rådgivning ud fra vurderingen (og evt. besvar et spørgsmål)."""
     k = k or klient()
     dele = ["Vurdering (JSON):\n" + json.dumps(analyse, ensure_ascii=False)]
@@ -136,18 +147,18 @@ def raad(analyse, spoergsmaal=None, annoncetekst=None, k=None):
     if spoergsmaal:
         dele.append("Køberens spørgsmål:\n" + spoergsmaal[:2000])
     return _kald(
-        k,
+        k, meta,
         system=SYSTEM_RAAD,
         output_config={"effort": "medium"},
         messages=[{"role": "user", "content": "\n\n".join(dele)}],
     )
 
 
-def udtraek_annonce(tekst, k=None):
+def udtraek_annonce(tekst, k=None, meta=None):
     """Læs en indsat annonce og returnér felterne til formularen."""
     k = k or klient()
     raa = _kald(
-        k,
+        k, meta,
         system=SYSTEM_ANNONCE,
         output_config={"effort": "low",
                        "format": {"type": "json_schema", "schema": ANNONCE_SKEMA}},

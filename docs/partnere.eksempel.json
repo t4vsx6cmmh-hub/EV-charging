@@ -1,0 +1,38 @@
+[
+  {
+    "id": "eksempel-test",
+    "kategori": "test",
+    "navn": "Eksempel Bilsyn ApS (fiktiv)",
+    "tekst": "Uvildig gennemgang af bilen på et værksted nær dig, før du skriver under. Ca. 45 minutter.",
+    "url": "https://example.com/bilsyn",
+    "provision": "Vi får 150 kr., hvis du bestiller en test. Prisen er den samme for dig."
+  },
+  {
+    "id": "eksempel-batteri",
+    "kategori": "batteri",
+    "navn": "Eksempel Batteritest (fiktiv)",
+    "tekst": "Måling af batteriets sundhed (SoH) med certifikat, som du kan vise sælgeren.",
+    "url": "https://example.com/batteritest",
+    "provision": "Vi får 100 kr., hvis du bestiller en batteritest.",
+    "drivmiddel": ["el", "plugin"],
+    "min_alder": 2
+  },
+  {
+    "id": "eksempel-laan",
+    "kategori": "laan",
+    "navn": "Eksempel Finans (fiktiv)",
+    "tekst": "Sammenlign billån fra flere banker. Se ÅOP, før du tager forhandlerens finansiering.",
+    "url": "https://example.com/billaan",
+    "provision": "Vi får 400 kr., hvis du optager et lån gennem linket."
+  },
+  {
+    "id": "eksempel-garanti",
+    "kategori": "garanti",
+    "navn": "Eksempel Garanti (fiktiv)",
+    "tekst": "Brugtvognsgaranti, når du køber privat og ikke har reklamationsret over for en forhandler.",
+    "url": "https://example.com/garanti",
+    "provision": "Vi får 20 % af første års præmie.",
+    "saelger": ["privat"],
+    "min_alder": 3
+  }
+]

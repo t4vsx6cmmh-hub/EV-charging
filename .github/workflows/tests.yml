@@ -32,3 +32,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Byg Docker-image
         run: docker build -t elopladning .
+      - name: Byg Docker-image (Bilrådgiver)
+        run: docker build -f Dockerfile.bilraadgiver -t bilraadgiver .
+      - name: Røgtest af Bilrådgiver-containeren
+        run: |
+          docker run -d --name br -p 8090:8090 -e BILRAADGIVER_AI=0 bilraadgiver
+          for i in $(seq 1 20); do curl -fs http://localhost:8090/api/katalog > /dev/null && break; sleep 1; done
+          curl -fs http://localhost:8090/ | grep -q "Bilrådgiver"
+          curl -fs -X POST -H "Content-Type: application/json" -d '{"nummerplade":"DEMO01"}' http://localhost:8090/api/opslag | grep -q tesla-model-3
+      - name: Selvtest af AI-evalueringens bedømmere
+        run: python3 -m bilraadgiver.evaluering --selvtest

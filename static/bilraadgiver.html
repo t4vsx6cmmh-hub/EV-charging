@@ -101,6 +101,18 @@ ul.tjek label{flex-direction:row;align-items:flex-start;gap:10px;font-size:14px;
 #ai-tekst ul{margin:0 0 10px;padding-left:20px}
 .chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:8px;vertical-align:2px}
 footer{color:var(--faint);font-size:12px;margin-top:24px}
+footer a{color:var(--muted)}
+.plade{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.plade input{max-width:170px;text-transform:uppercase;font-weight:700;letter-spacing:.06em;border-left:10px solid #2a52be}
+.fundet{margin-top:8px;font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn);margin-left:6px}
+.koeb{border:2px solid var(--accent)}
+.koeb ul{margin:6px 0 12px;padding-left:20px}
+.partner{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--raise);margin-bottom:8px}
+.partner p{margin:2px 0 0;font-size:13px;color:var(--ink-2)}
+.partner small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+a.knap{font-weight:600;border-radius:10px;padding:8px 14px;background:var(--accent-soft);color:var(--accent);text-decoration:none;white-space:nowrap}
+.ok{color:var(--good);font-size:14px}
 </style>
 </head>
 <body>
@@ -128,7 +140,15 @@ footer{color:var(--faint);font-size:12px;margin-top:24px}
 
 <form id="form" class="card" novalidate>
   <h2>Bilen</h2>
-  <div class="grid">
+  <label style="margin-bottom:12px">Nummerplade <span class="hint">henter model, årgang og km ved syn</span>
+    <span class="plade">
+      <input id="nummerplade" type="text" autocomplete="off" placeholder="AB 12 345" maxlength="10">
+      <button type="button" class="ghost" id="hent">Hent data</button>
+    </span>
+  </label>
+  <div id="opslag-status" class="fundet" aria-live="polite"></div>
+  <input type="hidden" name="ejerafgift_aar">
+  <div class="grid" style="margin-top:12px">
     <label style="grid-column:span 2">Model
       <select id="model" name="model" required></select>
     </label>
@@ -218,11 +238,49 @@ footer{color:var(--faint);font-size:12px;margin-top:24px}
       <button type="submit" class="ghost">Spørg</button>
     </form>
   </div>
+  <div class="card" id="partnere-kort" hidden>
+    <h2>Få hjælp til næste skridt</h2>
+    <p class="sub" style="margin-top:-6px">Partnere vises efter vurderingen og påvirker den ikke. Vi oplyser altid, hvad vi får.</p>
+    <div id="partnere"></div>
+  </div>
+
+  <div class="card koeb" id="koeb-kort">
+    <h2>Fuldt Købstjek – 199 kr.</h2>
+    <p class="sub" style="margin:0">Alt det ovenstående, plus:</p>
+    <ul class="sub">
+      <li>Bilens fulde historik: alle syn, ejerskifter, skader og evt. historik fra udlandet</li>
+      <li>Ubegrænset dialog med AI-rådgiveren om netop denne bil</li>
+      <li>Rapport som PDF, du kan tage med til forhandlingen</li>
+    </ul>
+    <button type="button" id="koeb">Køb Købstjek – 199 kr.</button>
+    <div id="venteliste" hidden style="margin-top:12px">
+      <p style="margin:0 0 8px"><b>Købstjek er ikke klar endnu – vi er ved at undersøge, om der er interesse for det.</b>
+        Du er ikke blevet opkrævet noget. Skriv din e-mail, hvis du vil have besked, når det lanceres.</p>
+      <form id="venteliste-form" class="row" style="margin-top:0">
+        <input id="email" type="email" autocomplete="email" placeholder="din@email.dk" style="flex:1;min-width:200px" required>
+        <button type="submit" class="ghost">Giv mig besked</button>
+      </form>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="email-samtykke"> Ja, I må sende mig én e-mail, når Købstjek lanceres. Se <a href="/privatliv" target="_blank">privatlivspolitikken</a>.</label>
+      <div id="venteliste-status" class="sub" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Har du købt bilen?</h2>
+    <p class="sub" style="margin-top:-6px">Fortæl os, hvad du endte med at betale. Så bliver prisvurderingerne bedre for alle. Vi gemmer kun model, årgang, km og pris – ikke nummerplade eller hvem du er.</p>
+    <form id="handel-form" class="row">
+      <input id="pris-betalt" type="text" inputmode="numeric" placeholder="Pris du betalte (kr.)" style="max-width:220px">
+      <label class="check"><input type="checkbox" id="handel-samtykke"> Jeg giver lov til, at prisen bruges anonymt til at forbedre prisvurderingerne</label>
+      <button type="submit" class="ghost">Send</button>
+    </form>
+    <div id="handel-status" class="sub" aria-live="polite"></div>
+  </div>
 </section>
 
 <footer>
   Bilrådgiver giver vejledning ud fra statistik og kendte forhold for modellen. Den erstatter ikke en fysisk test af bilen.
-  Ejerafgift, forsikring og service er skøn.
+  Forsikring og service er skøn.
+  <a href="/vilkaar">Vilkår</a> · <a href="/vilkaar#penge">Sådan tjener vi penge</a> · <a href="/privatliv">Privatliv</a>
 </footer>
 </main>
 
@@ -234,10 +292,12 @@ const kr = v => nf.format(v) + " kr.";
 const tal = v => { const s = String(v ?? "").replace(/[.\s]/g, "").replace(",", "."); return s === "" ? null : Number(s); };
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 let katalog = [], sidsteBil = null, annoncetekst = "";
+// Tilfældigt id pr. sidevisning (ingen cookies) – kun til at tælle konverteringer
+const besoeg = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 
 async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const r = await fetch(path, body === undefined ? {headers: {"X-Besoeg": besoeg}} : {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Besoeg": besoeg}, body: JSON.stringify(body)});
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.fejl || ("HTTP " + r.status));
   return data;
@@ -257,6 +317,7 @@ async function init() {
     sel.append(g);
   }
   sel.addEventListener("change", visSoh);
+  api("/api/haendelse", {type: "besoeg"}).catch(() => {});
 }
 
 function visSoh() {
@@ -274,6 +335,7 @@ function laesForm() {
     synsaflaesninger: v("synsaflaesninger").split(/[,;]/).map(tal).filter(x => x),
     skade: f.elements.skade.checked, importeret: f.elements.importeret.checked,
     km_aar_fremover: tal(v("km_aar_fremover")), ejertid_aar: tal(v("ejertid_aar")),
+    ejerafgift_aar: tal(v("ejerafgift_aar")),
   };
 }
 
@@ -331,7 +393,7 @@ function vis(a) {
   const t = a.totaloekonomi;
   $("#tco-mdr").textContent = kr(t.pr_maaned) + " / md.";
   $("#tco-sub").textContent = `Over ${t.aar} år og ${nf.format(t.km_aar)} km om året · ${t.kr_pr_km.toFixed(2).replace(".", ",")} kr./km · restværdi ca. ${kr(t.restvaerdi)}`;
-  const navne = {vaerditab: "Værditab", energi: "Brændstof/strøm", forsikring: "Forsikring (skøn)", service_reparation: "Service og reparation (skøn)", ejerafgift: "Ejerafgift (skøn)"};
+  const navne = {vaerditab: "Værditab", energi: "Brændstof/strøm", forsikring: "Forsikring (skøn)", service_reparation: "Service og reparation (skøn)", ejerafgift: `Ejerafgift (${t.ejerafgift_kilde})`};
   const farver = ["--c1", "--c2", "--c3", "--c4", "--c5"];
   const stack = $("#tco-stack"); stack.replaceChildren();
   const tab = $("#tco-tabel"); tab.replaceChildren(el("tr", {}, [el("th", {textContent: "Pr. år"}), el("th", {className: "n", textContent: "kr."})]));
@@ -354,6 +416,14 @@ function vis(a) {
   $("#f-graense").textContent = kr(f.smertegraense);
   $("#f-arg").replaceChildren(...(kanForhandle ? f.argumenter : ["Prisen er allerede god – forhandl evt. om nye dæk, service eller garanti i stedet."]).map(s => el("li", {textContent: s})));
   $("#tjek").replaceChildren(...a.tjekliste.map(s => el("li", {}, [el("label", {}, [el("input", {type: "checkbox"}), el("span", {textContent: s})])])));
+
+  // Partnere (kun hvis de er sat op)
+  $("#partnere-kort").hidden = !a.partnere.length;
+  $("#partnere").replaceChildren(...a.partnere.map(p => el("div", {className: "partner"}, [
+    el("div", {}, [el("b", {textContent: `${p.kategori}: ${p.navn}`}), el("p", {textContent: p.tekst}), el("small", {textContent: "Partner · " + p.provision})]),
+    el("a", {className: "knap", href: `/gaa/${encodeURIComponent(p.id)}?b=${encodeURIComponent(besoeg)}`, target: "_blank", rel: "noopener", textContent: "Gå til"})])));
+  if (a.partnere.length) api("/api/haendelse", {type: "partner_vist", data: {antal: a.partnere.length}}).catch(() => {});
+  $("#venteliste").hidden = true; $("#handel-status").textContent = "";
 
   $("#resultat").scrollIntoView({behavior: "smooth", block: "start"});
 }
@@ -409,6 +479,55 @@ $("#udfyld").addEventListener("click", async () => {
       + (a.bemaerkninger.length ? "Bemærk: " + a.bemaerkninger.join("; ") : "");
   } catch (err) { st.textContent = err.message; }
   finally { $("#udfyld").disabled = false; }
+});
+
+$("#hent").addEventListener("click", async () => {
+  const st = $("#opslag-status"), plade = $("#nummerplade").value.trim();
+  if (!plade) return (st.textContent = "Skriv nummerpladen");
+  $("#hent").disabled = true; st.textContent = "Henter …"; st.className = "fundet sub";
+  try {
+    const k = await api("/api/opslag", {nummerplade: plade});
+    const f = $("#form").elements, ff = k.felter;
+    if (ff.model) { f.model.value = ff.model; visSoh(); }
+    if (ff.aargang) f.aargang.value = ff.aargang;
+    if (ff.synsaflaesninger) f.synsaflaesninger.value = ff.synsaflaesninger.map(nf.format).join(", ");
+    f.ejerafgift_aar.value = ff.ejerafgift_aar ?? "";
+    const sidste = k.syn.length ? k.syn[k.syn.length - 1] : null;
+    st.className = "fundet";
+    st.replaceChildren(el("b", {textContent: `${k.navn} · ${k.aargang ?? "?"}`}),
+      ...(k.demo ? [el("span", {className: "tag", textContent: "DEMO – ikke en rigtig bil"})] : []),
+      document.createTextNode(sidste ? ` · seneste syn ${sidste.dato}: ${nf.format(sidste.km)} km (${sidste.resultat})` : " · ingen syn endnu"),
+      ...(ff.model ? [] : [el("div", {className: "err", textContent: "Modellen findes ikke i kataloget endnu – vælg den nærmeste."})]),
+      el("div", {className: "hint", textContent: "Skriv km-tallet fra annoncen eller bilens tæller. Vi sammenligner det med synene."}));
+  } catch (err) { st.className = "fundet err"; st.textContent = err.message; }
+  finally { $("#hent").disabled = false; }
+});
+
+$("#koeb").addEventListener("click", () => {
+  api("/api/haendelse", {type: "koebstjek_klik", data: {model: sidsteBil?.model}}).catch(() => {});
+  $("#venteliste").hidden = false;
+  $("#email").focus();
+});
+
+$("#venteliste-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#venteliste-status");
+  if (!$("#email-samtykke").checked) return (st.textContent = "Sæt flueben i samtykke for at blive skrevet op.");
+  try {
+    await api("/api/venteliste", {email: $("#email").value, samtykke: true});
+    st.className = "ok"; st.textContent = "Tak! Du får én e-mail, når Købstjek er klar.";
+  } catch (err) { st.className = "err"; st.textContent = err.message; }
+});
+
+$("#handel-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#handel-status");
+  if (!sidsteBil) return;
+  if (!$("#handel-samtykke").checked) return (st.textContent = "Sæt flueben for at give lov.");
+  try {
+    await api("/api/handel", {bil: sidsteBil, pris_betalt: tal($("#pris-betalt").value), samtykke: true});
+    st.className = "ok"; st.textContent = "Tak! Prisen hjælper de næste købere.";
+  } catch (err) { st.className = "err"; st.textContent = err.message; }
 });
 
 init().catch(err => { $("#form-fejl").textContent = "Kunne ikke starte: " + err.message; });

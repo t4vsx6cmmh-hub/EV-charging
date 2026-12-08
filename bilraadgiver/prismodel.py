@@ -16,7 +16,6 @@ Præcisionen måles på et testsæt (20 %), som modellen ikke er trænet på.
 Uden rigtige data trænes modellen på DEMO-annoncer, som er simuleret ud fra
 katalogets nypriser. De er kun til at prøve appen – resultatet er markeret.
 """
-import csv
 import math
 import random
 from dataclasses import dataclass
@@ -48,11 +47,12 @@ def _features(model, alder, km):
     hybrid = 1.0 if model.drivmiddel == "hybrid" else 0.0
     diesel = 1.0 if model.drivmiddel == "diesel" else 0.0
     pal = model.palidelighed - 3.0
+    passiv = 0.0 if model.batteri_aktiv_koeling else 1.0   # batteri uden aktiv køling
     return [
         1.0, alder, alder * alder, km100, km100 * km100,
         el, el * alder, el * km100,
         plugin, plugin * alder, hybrid, diesel, diesel * km100,
-        pal, pal * alder,
+        pal, pal * alder, passiv * alder,
     ]
 
 
@@ -124,6 +124,12 @@ class Prismodel:
         sigma = math.sqrt(sum(r * r for r in alle) / max(1, len(alle) - len(beta)))
         return beta, bias, sigma
 
+    def tilpas(self, annoncer):
+        """Træn på alle annoncerne uden at måle præcision (bruges også i krydsvalidering)."""
+        self.beta, self.bias, self.sigma = self._fit(annoncer)
+        self.annoncer = annoncer
+        return self
+
     def traen(self, annoncer, datakilde, seed=1):
         annoncer = [a for a in annoncer if a.noegle in KATALOG and a.pris > 0]
         if len(annoncer) < 50:
@@ -153,8 +159,7 @@ class Prismodel:
             "interval_daekning_pct": round(100 * inde, 1),
         }
         # 2) træn den endelige model på alle data
-        self.beta, self.bias, self.sigma = self._fit(annoncer)
-        self.annoncer = annoncer
+        self.tilpas(annoncer)
         self.datakilde = datakilde
         return self.metrik
 
@@ -218,28 +223,4 @@ def demo_annoncer(n=4000, seed=42):
         ejere = 1 + int(alder / 4 + rnd.random() * 1.5)
         pris = int(round(m.nypris * math.exp(-tab), -3))
         ud.append(Annonce(m.noegle, alder, km, max(pris, 5000), ejere))
-    return ud
-
-
-def laes_csv(sti, idag):
-    """Læs rigtige annoncer/handler fra CSV.
-
-    Kolonner: model (nøgle fra kataloget), aargang, km, pris  [ejere]
-    Linjer med ukendt model eller ugyldige tal springes over."""
-    ud = []
-    with open(sti, newline="", encoding="utf-8-sig") as f:
-        for raekke in csv.DictReader(f):
-            try:
-                noegle = raekke["model"].strip()
-                if noegle not in KATALOG:
-                    continue
-                ud.append(Annonce(
-                    noegle,
-                    alder_fra_aargang(int(raekke["aargang"]), idag),
-                    int(float(raekke["km"])),
-                    int(float(raekke["pris"])),
-                    int(raekke.get("ejere") or 1),
-                ))
-            except (KeyError, ValueError):
-                continue
     return ud

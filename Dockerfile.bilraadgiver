@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+# Bilrådgiver. Byg:   docker build -f Dockerfile.bilraadgiver -t bilraadgiver .
+#              Kør:   docker run -p 8090:8090 -v $PWD/data:/data -e ANTHROPIC_API_KEY=… bilraadgiver
+# Data (database, evt. annoncer.csv og partnere.json) ligger i /data.
+COPY requirements-bilraadgiver.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements-bilraadgiver.txt tzdata
+ENV PYTHONUNBUFFERED=1 BILRAADGIVER_DB=/data/bilraadgiver.db
+WORKDIR /app
+COPY bilraadgiver ./bilraadgiver
+COPY static/bilraadgiver.html static/bilraadgiver-privatliv.html static/bilraadgiver-vilkaar.html ./static/
+RUN useradd --system --uid 1000 bilraadgiver && mkdir /data && chown bilraadgiver /data
+USER bilraadgiver
+VOLUME /data
+EXPOSE 8090
+CMD ["python", "-m", "bilraadgiver", "--host", "0.0.0.0"]
+# Bag en reverse proxy (anbefalet, se docs/bilraadgiver-drift.md): tilføj --bag-proxy

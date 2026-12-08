@@ -249,10 +249,32 @@ Du udfylder model, årgang, km og pris (og gerne km ved tidligere syn fra motorr
 **Prismodellen** er en ridge-regression på log-prisen med empirisk Bayes-korrektion pr. model. Dens præcision måles på et testsæt, den ikke er trænet på, og vises i appen. Uden data trænes den på **simulerede demo-annoncer**. Så er priserne kun vejledende, og appen siger det tydeligt. Med rigtige data:
 
 ```bash
-python3 -m bilraadgiver --data annoncer.csv   # kolonner: model,aargang,km,pris[,ejere]
+python3 -m bilraadgiver --data annoncer.csv --evaluer --rapport rapport.md   # mål præcisionen
+python3 -m bilraadgiver --data annoncer.csv                                  # kør med rigtige priser
 ```
 
-`model` er en nøgle fra `bilraadgiver/katalog.py` (fx `vw-golf`, `tesla-model-3`).
+CSV-filen må gerne være rodet: kolonnenavne på dansk eller engelsk (`mærke`, `model`, `årgang`/`første registrering`, `km`, `pris`, `drivmiddel`, `ejere`, `salgsdato`), danske tal som `189.000 kr.`, og semikolon eller komma som skilletegn. Mærke og model genkendes ud fra fx "VW Golf 1.5 TSI". Rækker, der ikke kan bruges, springes over, og rapporten fortæller hvor mange og hvorfor. `--evaluer` krydsvaliderer modellen (5-fold) og sammenligner med en simpel basislinje (medianprisen for samme model og alder). Rapporten viser fejl pr. model, alder og drivmiddel og markerer, hvor modellen ikke er god nok.
+
+**Nummerpladeopslag** udfylder model, årgang, synsaflæsninger og ejerafgift. Uden leverandør virker demo-pladerne `DEMO01`–`DEMO05`. Med en leverandør:
+
+```bash
+export BILRAADGIVER_OPSLAG_URL='https://leverandør.example/api/koeretoej/{plade}'
+export BILRAADGIVER_OPSLAG_NOEGLE=...         # sendes som Authorization: Bearer
+```
+
+**Måling af betalingsvilje** (se [docs/bilraadgiver-betalingstest.md](docs/bilraadgiver-betalingstest.md)): Appen tæller besøg, vurderinger og klik på "Fuldt Købstjek – 199 kr." uden cookies og uden at gemme IP-adresser. Knappen fortæller ærligt, at produktet ikke findes endnu, og tilbyder en venteliste. Brugerne kan også indsende, hvad de endte med at give for bilen. Det bliver til egne prisdata.
+
+```bash
+python3 -m bilraadgiver --statistik --dage 30            # tragten: besøg → vurdering → klik → venteliste
+python3 -m bilraadgiver --eksporter-handler handler.csv  # indsendte købspriser
+python3 -m bilraadgiver --brug-handler                   # træn også på dem
+```
+
+Data gemmes i SQLite (`--db` eller `BILRAADGIVER_DB`, standard `bilraadgiver.db`).
+
+**Partnere** (test, batteritest, lån, forsikring, garanti) vælges efter vurderingen og kan ikke påvirke den. Provisionen vises altid. Se [docs/bilraadgiver-partnere.md](docs/bilraadgiver-partnere.md) og `--partnere docs/partnere.eksempel.json`. Udkast til vilkår og privatlivspolitik ligger på `/vilkaar` og `/privatliv` og skal gennemgås af en advokat.
+
+**Drift:** `Dockerfile.bilraadgiver` og [docs/bilraadgiver-drift.md](docs/bilraadgiver-drift.md) (VPS, Caddy, backup, tjekliste før lancering). Bag en reverse proxy skal du bruge `--bag-proxy`. Med `--ai-pr-time` og `--ai-pr-dag` sætter du loft over AI-kald og opslag.
 
 **AI-rådgiveren (valgfri)** bruger Claude til at forklare vurderingen i et klart sprog, svare på spørgsmål om bilen og udfylde felterne ud fra en indsat annoncetekst. Tallene kommer altid fra prismodellen. Claude forklarer dem kun.
 
@@ -263,6 +285,15 @@ python3 -m bilraadgiver
 ```
 
 Uden nøgle virker alt andet, og rådgiverteksten bliver regelbaseret. `BILRAADGIVER_AI=0` slår AI fra, og `BILRAADGIVER_AI_MODEL` vælger en anden Claude-model.
+
+**Evaluering af AI-rådgiveren** sker på 16 fiktive annoncer i `evals/bilraadgiver/annoncer.jsonl` med faste regler (ingen AI-dommer). Reglerne tjekker, om felterne er udtrukket korrekt, om rådet bruger tal, der ikke står i analysen, om dommen stemmer, om kritiske punkter er nævnt, og om rådgiveren modstår instruktioner skjult i annoncen:
+
+```bash
+python3 -m bilraadgiver.evaluering --selvtest          # tjek reglerne uden API-kald (kører i CI)
+python3 -m bilraadgiver.evaluering --koer              # rigtige kald, 3 gentagelser (ca. 25 kr.)
+```
+
+Resultaterne gemmes i `evals/bilraadgiver/resultater/` (rapport.md, results.jsonl, errors.jsonl).
 
 ## Test
 

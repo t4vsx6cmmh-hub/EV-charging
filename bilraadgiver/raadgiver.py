@@ -36,6 +36,7 @@ class Bil:
     batteri_soh: float = None        # elbil/plugin: batteriets sundhed i %
     km_aar_fremover: int = 15000
     ejertid_aar: int = 3
+    ejerafgift_aar: int = None       # den rigtige afgift, fx fra nummerpladeopslag
 
     @classmethod
     def fra_dict(cls, d):
@@ -86,6 +87,7 @@ class Bil:
             batteri_soh=tal("batteri_soh", float, False, 30, 100),
             km_aar_fremover=tal("km_aar_fremover", int, False, 1000, 100000) or 15000,
             ejertid_aar=tal("ejertid_aar", int, False, 1, 10) or 3,
+            ejerafgift_aar=tal("ejerafgift_aar", int, False, 0, 100000),
         )
 
 
@@ -239,7 +241,7 @@ def totaloekonomi(bil, model, alder, prismodel, priser=None):
     el_faktor = 0.7 if model.drivmiddel == "el" else 1.0
     km_faktor = 0.6 + 0.4 * bil.km_aar_fremover / 15000
     service = SERVICE_BASIS[model.segment] * alder_faktor * pal_faktor * el_faktor * km_faktor
-    afgift = ejerafgift_aar(model)
+    afgift = bil.ejerafgift_aar if bil.ejerafgift_aar is not None else ejerafgift_aar(model)
 
     poster = {
         "vaerditab": round(vaerditab, -2),
@@ -257,6 +259,7 @@ def totaloekonomi(bil, model, alder, prismodel, priser=None):
         "total_pr_aar": total,
         "pr_maaned": round(total / 12, -1),
         "kr_pr_km": round(total / bil.km_aar_fremover, 2),
+        "ejerafgift_kilde": "oplyst" if bil.ejerafgift_aar is not None else "skøn",
     }
 
 
@@ -345,7 +348,7 @@ def vurder(bil, prismodel, idag=None, priser=None):
             "navn": model.navn, "noegle": model.noegle, "drivmiddel": model.drivmiddel,
             "segment": model.segment, "aargang": bil.aargang, "alder": round(alder, 1),
             "km": bil.km, "pris": bil.pris, "nypris": model.nypris,
-            "palidelighed": model.palidelighed,
+            "palidelighed": model.palidelighed, "saelger": bil.saelger,
         },
         "dom": dom,
         "farve": farve,
